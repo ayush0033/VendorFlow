@@ -99,19 +99,20 @@ export default function DashboardOverviewPage() {
     )
     .slice(0, 6);
 
-  // Build real trend chart from current supplier additions grouped by month label
-  const monthMap: Record<string, { label: string; suppliers: number; documents: number }> = {};
-  suppliers.forEach((s) => {
-    const label = new Date(s.createdAt).toLocaleDateString("en-US", { month: "short" });
-    if (!monthMap[label]) monthMap[label] = { label, suppliers: 0, documents: 0 };
-    monthMap[label].suppliers += 1;
-  });
-  documents.forEach((d) => {
-    const label = new Date(d.createdAt).toLocaleDateString("en-US", { month: "short" });
-    if (!monthMap[label]) monthMap[label] = { label, suppliers: 0, documents: 0 };
-    monthMap[label].documents += 1;
-  });
-  const trendData = Object.values(monthMap).slice(-6);
+  // Build real trend chart chronologically from supplier additions and document uploads
+  const monthMap: Record<string, { sortKey: number; label: string; suppliers: number; documents: number }> = {};
+  const addPoint = (iso: string, field: "suppliers" | "documents") => {
+    const d = new Date(iso);
+    const sortKey = d.getFullYear() * 100 + d.getMonth();
+    const label = d.toLocaleDateString("en-US", { month: "short" });
+    if (!monthMap[sortKey]) monthMap[sortKey] = { sortKey, label, suppliers: 0, documents: 0 };
+    monthMap[sortKey][field] += 1;
+  };
+  suppliers.forEach((s) => addPoint(s.createdAt, "suppliers"));
+  documents.forEach((d) => addPoint(d.createdAt, "documents"));
+  const trendData = Object.values(monthMap)
+    .sort((a, b) => a.sortKey - b.sortKey)
+    .slice(-6);
 
   return (
     <PageTransition className="space-y-6">
@@ -137,16 +138,21 @@ export default function DashboardOverviewPage() {
             >
               <Settings2 className="h-4 w-4" />
             </Link>
-            <select
-              value={range}
-              onChange={(e) => setRange(e.target.value as "30d" | "90d" | "all")}
-              aria-label="Date range"
-              className="h-9 rounded-full border border-line bg-surface px-3.5 text-xs font-medium text-ink outline-none"
-            >
-              <option value="30d">Last 30 days</option>
-              <option value="90d">Last 90 days</option>
-              <option value="all">All records</option>
-            </select>
+            <div className="relative inline-flex items-center">
+              <select
+                value={range}
+                onChange={(e) => setRange(e.target.value as "30d" | "90d" | "all")}
+                aria-label="Date range"
+                className="h-9 appearance-none rounded-full border border-line bg-surface pl-4 pr-8 py-0 text-xs font-medium leading-9 text-ink outline-none hover:border-line-strong cursor-pointer"
+              >
+                <option value="30d">Last 30 days</option>
+                <option value="90d">Last 90 days</option>
+                <option value="all">All records</option>
+              </select>
+              <span className="pointer-events-none absolute right-3 text-[10px] text-ink-muted" aria-hidden="true">
+                ▾
+              </span>
+            </div>
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a
               href="/api/suppliers?format=csv"
@@ -190,7 +196,7 @@ export default function DashboardOverviewPage() {
           </div>
 
           {/* Right: 4 Nested KPI Cards */}
-          <div className="xl:col-span-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="xl:col-span-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {[
               {
                 label: "Active Suppliers",
@@ -201,7 +207,7 @@ export default function DashboardOverviewPage() {
                 href: "/app/suppliers",
               },
               {
-                label: "Pending Onboarding",
+                label: "Onboarding",
                 value: m.pendingOnboarding,
                 pill: "In pipeline",
                 pillCls: "bg-brand-50 text-brand-700 border-brand-200",
@@ -209,7 +215,7 @@ export default function DashboardOverviewPage() {
                 href: "/app/onboarding",
               },
               {
-                label: "Pending Approvals",
+                label: "Approvals",
                 value: m.pendingApprovals,
                 pill: `${m.approvalCompletionRate}% rate`,
                 pillCls: "bg-amber-50 text-amber-700 border-amber-200",
@@ -230,13 +236,13 @@ export default function DashboardOverviewPage() {
                 <Link
                   key={card.label}
                   href={card.href}
-                  className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-4 transition-all hover:border-line-strong hover:shadow-card"
+                  className="flex min-w-0 flex-col justify-between rounded-2xl border border-line bg-surface p-3.5 transition-all hover:border-line-strong hover:shadow-card"
                 >
-                  <div className="flex items-start gap-2.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-line bg-canvas text-ink-muted">
-                      <Icon className="h-4 w-4" />
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-ink-muted">
+                      <Icon className="h-3.5 w-3.5" />
                     </span>
-                    <span className="text-xs font-medium text-ink-muted leading-tight">{card.label}</span>
+                    <span className="min-w-0 text-[11px] font-medium text-ink-muted leading-snug">{card.label}</span>
                   </div>
                   <div className="mt-5">
                     <p className="text-2xl font-bold tabular-nums text-ink">
