@@ -3,11 +3,13 @@ frontend:
   phases:
     preBuild:
       commands:
-        - npm ci
+        - if command -v nvm >/dev/null 2>&1; then nvm install 20 && nvm use 20; fi
+        - node -v
+        - npm ci --no-audit --no-fund
     build:
       commands:
-        # Forward server-side environment variables into Next.js SSR runtime bundle
-        - env | grep -E '^(NEXT_PUBLIC_|SUPABASE_SERVICE_ROLE_KEY|MASTER_ADMIN_EMAIL|VENDORFLOW_ENCRYPTION_KEY|VENDORFLOW_DEMO_MODE|RESEND_API_KEY|RESEND_FROM_EMAIL|CRON_SECRET)=' >> .env.production || true
+        # Safely serialize runtime env vars into .env.production for Next.js SSR
+        - node -e "const fs=require('fs');const keys=Object.keys(process.env).filter(k=>/^(NEXT_PUBLIC_|SUPABASE_SERVICE_ROLE_KEY|MASTER_ADMIN_EMAIL|VENDORFLOW_ENCRYPTION_KEY|VENDORFLOW_DEMO_MODE|RESEND_API_KEY|RESEND_FROM_EMAIL|CRON_SECRET)/.test(k));fs.writeFileSync('.env.production',keys.map(k=>k+'='+JSON.stringify(String(process.env[k]))).join('\n')+'\n');"
         - npm run build
   artifacts:
     baseDirectory: .next

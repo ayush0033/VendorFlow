@@ -4,6 +4,9 @@
   "description": "Every supplier. Every document. Every decision. One place. Open-source supplier operations management SaaS.",
   "license": "MIT",
   "private": false,
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "dev": "next dev -p 3001",
     "build": "next build",

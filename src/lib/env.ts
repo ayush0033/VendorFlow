@@ -58,11 +58,24 @@ export function isDemoMode(): boolean {
 }
 
 export function getAppUrl(): string {
-  if (process.env.NEXT_PUBLIC_APP_URL) {
-    return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
-  }
-  if (process.env.VERCEL_URL) {
-    return `https://${process.env.VERCEL_URL}`;
+  const candidates = [
+    process.env.NEXT_PUBLIC_APP_URL,
+    process.env.AWS_BRANCH && process.env.AWS_APP_ID
+      ? `https://${process.env.AWS_BRANCH}.${process.env.AWS_APP_ID}.amplifyapp.com`
+      : undefined,
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
+  ];
+
+  for (const raw of candidates) {
+    if (!raw || !raw.trim()) continue;
+    const trimmed = raw.trim().replace(/\/$/, "");
+    const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    try {
+      // Validate URL so metadataBase / sitemap never throw during build
+      return new URL(withProtocol).origin;
+    } catch {
+      continue;
+    }
   }
   return "http://localhost:3001";
 }

@@ -40,9 +40,10 @@ export default function OpenGraphImage() {
             <div style={{ width: 34, height: 8, borderRadius: 4, background: "#625BFF", marginLeft: 5 }} />
             <div style={{ width: 26, height: 8, borderRadius: 4, background: "#FFFFFF", marginLeft: 2 }} />
           </div>
-          <span style={{ fontSize: 42, fontWeight: 700, color: "#14213D", letterSpacing: -1 }}>
-            Vendor<span style={{ color: "#625BFF" }}>Flow</span>
-          </span>
+          <div style={{ display: "flex", alignItems: "center", fontSize: 42, fontWeight: 700, color: "#14213D", letterSpacing: -1 }}>
+            <span>Vendor</span>
+            <span style={{ color: "#625BFF" }}>Flow</span>
+          </div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>

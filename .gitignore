@@ -24,6 +24,7 @@ yarn-error.log*
 
 # local env files
 .env
+.env.production
 .env*.local
 
 # local demo runtime store (contains fictional test state only; regenerated on startup)
