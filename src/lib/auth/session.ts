@@ -10,8 +10,13 @@ export const ACTIVE_ORG_COOKIE = "vf_active_org";
 
 /**
  * Resolves the current authenticated session context strictly on the server.
- * When Supabase is configured, verifies the user via supabase.auth.getUser().
- * When running in local Demo Mode, resolves to the clearly labeled demo workspace user.
+ *
+ * Security invariants:
+ * - Master Administrator privileges require a LIVE Supabase Auth session whose
+ *   email is BOTH verified (`email_confirmed_at` present) AND strictly matches
+ *   the protected server-side `MASTER_ADMIN_EMAIL` environment variable.
+ * - Demo Mode NEVER grants Master Administrator access and NEVER impersonates
+ *   any real administrator email address.
  */
 export async function getServerSessionContext(): Promise<SessionContext | null> {
   const cookieStore = await cookies();
@@ -28,7 +33,9 @@ export async function getServerSessionContext(): Promise<SessionContext | null> 
     if (!user || !user.email) return null;
 
     const masterEmail = getMasterAdminEmail();
-    const isMasterAdmin = isAuthorizedMasterAdmin(user.email, masterEmail);
+    const emailVerified = Boolean(user.email_confirmed_at);
+    const isMasterAdmin =
+      emailVerified && isAuthorizedMasterAdmin(user.email, masterEmail);
 
     const { data: memberships } = await supabase
       .from("organization_members")
@@ -42,10 +49,15 @@ export async function getServerSessionContext(): Promise<SessionContext | null> 
     return {
       userId: user.id,
       email: user.email,
-      fullName: (user.user_metadata?.full_name as string | undefined) ?? user.email.split("@")[0] ?? "User",
+      fullName:
+        (user.user_metadata?.full_name as string | undefined) ??
+        user.email.split("@")[0] ??
+        "User",
       isMasterAdmin,
       activeOrganizationId: activeMembership?.organization_id ?? "",
-      role: (activeMembership?.role as AppRole | undefined) ?? (isMasterAdmin ? "master_admin" : "employee"),
+      role:
+        (activeMembership?.role as AppRole | undefined) ??
+        (isMasterAdmin ? "master_admin" : "employee"),
       isDemo: false,
     };
   }
@@ -54,8 +66,12 @@ export async function getServerSessionContext(): Promise<SessionContext | null> 
     return null;
   }
 
+  // Safe, fictional non-privileged Demo Mode session — NEVER grants master_admin
   const store = readStore();
-  const demoUser = store.users.find((u) => u.email === "gelotayush@gmail.com") ?? store.users[0];
+  const demoUser =
+    store.users.find((u) => u.id === "usr-demo-visitor") ??
+    store.users.find((u) => !u.isMasterAdmin) ??
+    store.users[0];
   if (!demoUser) return null;
 
   const memberships = store.members.filter(
@@ -64,15 +80,14 @@ export async function getServerSessionContext(): Promise<SessionContext | null> 
   const activeMembership =
     memberships.find((m) => m.organizationId === requestedOrgId) ?? memberships[0];
 
-  const masterEmail = getMasterAdminEmail() ?? "gelotayush@gmail.com";
-
   return {
     userId: demoUser.id,
     email: demoUser.email,
     fullName: demoUser.fullName,
-    isMasterAdmin: demoUser.isMasterAdmin && isAuthorizedMasterAdmin(demoUser.email, masterEmail),
-    activeOrganizationId: activeMembership?.organizationId ?? store.organizations[0]?.id ?? "",
-    role: activeMembership?.role ?? "org_owner",
+    isMasterAdmin: false, // ALWAYS false in Demo Mode
+    activeOrganizationId:
+      activeMembership?.organizationId ?? store.organizations[0]?.id ?? "",
+    role: activeMembership?.role ?? "org_admin",
     isDemo: true,
   };
 }

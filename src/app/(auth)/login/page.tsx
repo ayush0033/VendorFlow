@@ -42,11 +42,13 @@ export default function LoginPage() {
     }
 
     const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
-    setLoading(false);
     if (authError) {
+      setLoading(false);
       setError(authError.message);
       return;
     }
+    await fetch("/api/auth/bootstrap", { method: "POST" }).catch(() => {});
+    setLoading(false);
     router.push("/app");
     router.refresh();
   };
@@ -72,10 +74,10 @@ export default function LoginPage() {
           <div className="flex items-start gap-2">
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
             <div>
-              <p className="font-semibold">Supabase Auth not configured locally</p>
+              <p className="font-semibold">Live authentication is not connected yet</p>
               <p className="mt-0.5">
-                Add Supabase keys to <code className="rounded bg-amber-100 px-1">.env.local</code>{" "}
-                for live login, or explore the local Demo Workspace right now.
+                Configure your Supabase environment variables in hosting settings to enable live
+                accounts, or explore the preview Demo Workspace below.
               </p>
               <Link
                 href="/app"

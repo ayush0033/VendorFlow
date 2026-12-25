@@ -66,10 +66,11 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // Master admin routes require strict server-side email verification against MASTER_ADMIN_EMAIL
+  // Master admin routes require a VERIFIED Supabase Auth email strictly matching MASTER_ADMIN_EMAIL
   if (pathname.startsWith("/master-admin") && user) {
     const masterEmail = process.env.MASTER_ADMIN_EMAIL?.trim().toLowerCase();
-    if (!masterEmail || user.email?.toLowerCase() !== masterEmail) {
+    const isVerified = Boolean(user.email_confirmed_at);
+    if (!masterEmail || !isVerified || user.email?.toLowerCase() !== masterEmail) {
       return NextResponse.redirect(new URL("/app?error=forbidden", request.url));
     }
   }

@@ -42,11 +42,17 @@ export default function SignupPage() {
         emailRedirectTo: `${window.location.origin}/verify-email`,
       },
     });
-    setLoading(false);
     if (err) {
+      setLoading(false);
       setError(err.message);
       return;
     }
+    await fetch("/api/auth/bootstrap", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ organizationName: orgName }),
+    }).catch(() => {});
+    setLoading(false);
     setDone(true);
   };
 
@@ -80,8 +86,8 @@ export default function SignupPage() {
           <div className="flex items-start gap-2">
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
             <div>
-              <p className="font-semibold">Demo Mode active</p>
-              <p className="mt-0.5">Configure Supabase for real signups, or try the pre-populated workspace right away.</p>
+              <p className="font-semibold">Preview Demo Mode active</p>
+              <p className="mt-0.5">Add Supabase keys in hosting environment variables for live signups, or preview the workspace right away.</p>
               <Link href="/app" className="mt-2 inline-flex items-center gap-1 font-semibold text-navy underline">
                 Open Demo Workspace <ArrowRight className="h-3 w-3" />
               </Link>

@@ -3,10 +3,39 @@ import { getServerSessionContext } from "@/lib/auth/session";
 import { readStore, mutateStore, makeId } from "@/lib/data/store";
 import { categoryCreateSchema } from "@/lib/validation/schemas";
 import { assertOrganizationAccess, hasPermission } from "@/lib/security/rbac";
+import { isSupabaseConfigured } from "@/lib/env";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function GET() {
   const session = await getServerSessionContext();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) return NextResponse.json({ error: "Database unavailable" }, { status: 500 });
+
+    const [{ data: cats }, { data: sups }] = await Promise.all([
+      supabase.from("supplier_categories").select("*").eq("organization_id", session.activeOrganizationId).order("name"),
+      supabase.from("suppliers").select("category_id").eq("organization_id", session.activeOrganizationId).eq("is_archived", false),
+    ]);
+
+    const counts: Record<string, number> = {};
+    (sups ?? []).forEach((s) => {
+      if (s.category_id) counts[s.category_id] = (counts[s.category_id] ?? 0) + 1;
+    });
+
+    return NextResponse.json({
+      categories: (cats ?? []).map((c) => ({
+        id: c.id,
+        organizationId: c.organization_id,
+        name: c.name,
+        description: c.description,
+        color: c.color,
+        createdAt: c.created_at,
+        supplierCount: counts[c.id] ?? 0,
+      })),
+    });
+  }
 
   const store = readStore();
   const categories = store.categories
@@ -34,6 +63,37 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid category" }, { status: 400 });
   }
 
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase!
+      .from("supplier_categories")
+      .insert({
+        organization_id: session.activeOrganizationId,
+        name: parsed.data.name,
+        description: parsed.data.description,
+        color: parsed.data.color,
+      })
+      .select("*")
+      .single();
+
+    if (error || !data) {
+      return NextResponse.json({ error: error?.message ?? "Failed to create category" }, { status: 400 });
+    }
+    return NextResponse.json(
+      {
+        category: {
+          id: data.id,
+          organizationId: data.organization_id,
+          name: data.name,
+          description: data.description,
+          color: data.color,
+          createdAt: data.created_at,
+        },
+      },
+      { status: 201 }
+    );
+  }
+
   const category = mutateStore((store) => {
     const created = {
       id: makeId("cat"),
@@ -59,6 +119,18 @@ export async function DELETE(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id") ?? "";
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    const { error } = await supabase!
+      .from("supplier_categories")
+      .delete()
+      .eq("id", id)
+      .eq("organization_id", session.activeOrganizationId);
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json({ ok: true });
+  }
+
   const ok = mutateStore((store) => {
     const idx = store.categories.findIndex((c) => c.id === id);
     if (idx === -1) return false;

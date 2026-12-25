@@ -1,6 +1,8 @@
 # VendorFlow
 
 > **Every supplier. Every document. Every decision. One place.**
+>
+> **Live App:** https://vendorflow.amplify.app
 
 VendorFlow is a free, open-source supplier operations management SaaS designed for small and medium-sized businesses, manufacturing, construction, logistics, IT, and service providers.
 
@@ -57,7 +59,7 @@ Visit `http://localhost:3001`.
    - `supabase/migrations/20261225000002_rls_and_security.sql`
    - `supabase/migrations/20261225000003_storage_and_triggers.sql`
 3. Run `supabase/seed.sql` to create default feature flags and singleton application settings (no fake production users).
-4. Set environment variables from `.env.example` (including `MASTER_ADMIN_EMAIL=gelotayush@gmail.com`).
+4. Set environment variables from `.env.example` (including your private `MASTER_ADMIN_EMAIL` configured exclusively in hosting secrets).
 
 ---
 
@@ -84,7 +86,7 @@ VendorFlow includes a ready-to-use [`amplify.yml`](./amplify.yml) for Next.js 15
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY`
-   - `MASTER_ADMIN_EMAIL` — `gelotayush@gmail.com`
+   - `MASTER_ADMIN_EMAIL` — your verified administrator email (set privately in Amplify only)
    - `VENDORFLOW_ENCRYPTION_KEY` — generate with `openssl rand -hex 32`
    - Optional: `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `CRON_SECRET`, `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED`
 4. Trigger a redeploy. Pushing to `main` automatically builds and deploys the live site.

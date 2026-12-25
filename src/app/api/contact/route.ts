@@ -4,6 +4,8 @@ import { contactFormSchema } from "@/lib/validation/schemas";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { sendTransactionalEmail } from "@/lib/email/resend";
 import { CONTACT_EMAIL } from "@/lib/constants";
+import { isSupabaseConfigured } from "@/lib/env";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export async function POST(request: Request) {
   const ip = request.headers.get("x-forwarded-for") ?? "local";
@@ -22,20 +24,42 @@ export async function POST(request: Request) {
   }
 
   const data = parsed.data;
-  const saved = mutateStore((store) => {
-    const entry = {
-      id: makeId("cnt"),
-      category: data.category,
-      name: data.name,
-      email: data.email,
-      company: data.company || "",
-      subject: data.subject,
-      message: data.message,
-      createdAt: new Date().toISOString(),
-    };
-    store.contactSubmissions.unshift(entry);
-    return entry;
-  });
+  let submissionId = "";
+
+  if (isSupabaseConfigured()) {
+    const admin = createSupabaseAdminClient();
+    if (admin) {
+      const { data: row } = await admin
+        .from("contact_submissions")
+        .insert({
+          category: data.category,
+          name: data.name,
+          email: data.email,
+          company: data.company || "",
+          subject: data.subject,
+          message: data.message,
+        })
+        .select("id")
+        .single();
+      submissionId = row?.id ?? "";
+    }
+  } else {
+    const saved = mutateStore((store) => {
+      const entry = {
+        id: makeId("cnt"),
+        category: data.category,
+        name: data.name,
+        email: data.email,
+        company: data.company || "",
+        subject: data.subject,
+        message: data.message,
+        createdAt: new Date().toISOString(),
+      };
+      store.contactSubmissions.unshift(entry);
+      return entry;
+    });
+    submissionId = saved.id;
+  }
 
   const emailResult = await sendTransactionalEmail({
     to: CONTACT_EMAIL,
@@ -46,11 +70,11 @@ export async function POST(request: Request) {
 
   return NextResponse.json({
     ok: true,
-    submissionId: saved.id,
+    submissionId,
     emailSent: emailResult.sent,
     emailConfigured: emailResult.configured,
     notice: emailResult.configured
       ? undefined
-      : `Saved locally. Configure Resend in .env.local to forward inquiries directly to ${CONTACT_EMAIL}.`,
+      : `Submission saved. Configure Resend in environment variables to forward emails directly to ${CONTACT_EMAIL}.`,
   });
 }
