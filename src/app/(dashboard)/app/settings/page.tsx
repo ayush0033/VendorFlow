@@ -6,6 +6,7 @@ import { PageTransition } from "@/components/motion/MotionPrimitives";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { ClientEncryptionTool } from "@/components/dashboard/ClientEncryptionTool";
 
 export default function SettingsPage() {
   const { toast } = useToast();
@@ -128,6 +129,8 @@ export default function SettingsPage() {
           <Plus className="h-3.5 w-3.5" /> Create Organization
         </Button>
       </form>
+
+      <ClientEncryptionTool />
     </PageTransition>
   );
 }

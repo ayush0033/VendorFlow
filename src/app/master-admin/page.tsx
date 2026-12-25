@@ -84,6 +84,7 @@ export default function MasterAdminOverviewPage() {
           </div>
           {[
             ["Supabase PostgreSQL & Auth", s.supabaseConfigured],
+            ["AES-256-GCM Encryption Key", s.encryptionKeyConfigured],
             ["Resend Transactional Email", s.resendConfigured],
             ["Google OAuth Provider", s.googleAuthConfigured],
             ["MASTER_ADMIN_EMAIL Configured", s.masterAdminConfigured],

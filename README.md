@@ -72,17 +72,34 @@ npm run build
 
 ---
 
-## Deployment on Vercel
+## Deployment on AWS Amplify Hosting
 
-1. Push this repository to GitHub.
-2. Import into Vercel and configure the environment variables from `.env.example`.
-3. `vercel.json` schedules the daily expiration monitor (`/api/cron/expiry-check`). Make sure `CRON_SECRET` is set in Vercel.
+VendorFlow includes a ready-to-use [`amplify.yml`](./amplify.yml) for Next.js 15 App Router SSR (`WEB_COMPUTE`) on AWS Amplify Hosting:
+
+1. In AWS Amplify, connect `https://github.com/ayush0033/VendorFlow` (`main` branch).
+2. Confirm the build specification detects `amplify.yml` automatically.
+3. Add these environment variables in **Amplify → Hosting → Environment variables**:
+   - `NEXT_PUBLIC_APP_URL` — your live Amplify URL (e.g., `https://main.xxxxx.amplifyapp.com`)
+   - `VENDORFLOW_DEMO_MODE` — `false` for live Supabase production (or `true` for public demo)
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `MASTER_ADMIN_EMAIL` — `gelotayush@gmail.com`
+   - `VENDORFLOW_ENCRYPTION_KEY` — generate with `openssl rand -hex 32`
+   - Optional: `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `CRON_SECRET`, `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED`
+4. Trigger a redeploy. Pushing to `main` automatically builds and deploys the live site.
+
+> Prefer Vercel? `vercel.json` is also included with a daily `/api/cron/expiry-check` cron schedule.
 
 ---
 
-## Security & Compliance Note
+## Security & Glitch Finders Recognition
 
-VendorFlow implements tenant-isolated RLS policies, RBAC, hashed invitation tokens, private storage buckets, short-lived signed URLs, rate limiting on public endpoints, CSV formula-injection neutralization, audit logging, and opt-in first-party analytics. Deployments subject to GDPR or industry certifications should perform their own legal review, data-processing agreements, backup verification, and security audits.
+VendorFlow uses HTTPS/HSTS in transit, **AES-256-GCM authenticated encryption** for sensitive supplier & draft fields at rest, **optional browser-side Web Crypto E2EE** for files, Supabase RLS tenant isolation, hashed invitation tokens, private storage buckets with signed URLs, CSRF origin checks, CSP/security headers, rate limiting, and safe CSV exports.
+
+> **No Bug Bounty:** VendorFlow is a free, open-source project and does not offer monetary rewards. Verified responsible security disclosures are credited permanently in the **[Security Glitch Finders](./SECURITY.md#security-glitch-finders-hall-of-fame)** section of `SECURITY.md`.
+
+Deployments subject to GDPR or industry certifications should perform their own legal review, data-processing agreements, backup verification, and independent penetration tests.
 
 ---
 

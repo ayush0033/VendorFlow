@@ -87,6 +87,7 @@ export async function GET(request: Request) {
       googleAuthConfigured: env.googleAuthConfigured,
       masterAdminConfigured: env.masterAdminConfigured,
       cronSecretConfigured: env.cronSecretConfigured,
+      encryptionKeyConfigured: env.encryptionKeyConfigured,
       demoMode: env.demoMode,
     },
     contactSubmissions: store.contactSubmissions.slice(0, 20),

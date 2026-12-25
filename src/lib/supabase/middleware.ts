@@ -1,11 +1,28 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isDemoMode, isSupabaseConfigured } from "../env";
+import { isTrustedRequestOrigin } from "../security/csrf";
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const pathname = request.nextUrl.pathname;
+
+  // Enforce CSRF same-origin validation on state-changing API requests
+  if (pathname.startsWith("/api/") && !pathname.startsWith("/api/cron/")) {
+    const trusted = isTrustedRequestOrigin({
+      method: request.method,
+      originHeader: request.headers.get("origin"),
+      hostHeader: request.headers.get("host"),
+      allowedAppUrl: process.env.NEXT_PUBLIC_APP_URL,
+    });
+    if (!trusted) {
+      return NextResponse.json(
+        { error: "Cross-origin state-changing request rejected" },
+        { status: 403 }
+      );
+    }
+  }
 
   // Keep authenticated application and master admin pages out of search engine indexes
   if (pathname.startsWith("/app") || pathname.startsWith("/master-admin") || pathname.startsWith("/portal")) {

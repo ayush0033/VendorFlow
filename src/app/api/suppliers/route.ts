@@ -4,6 +4,7 @@ import { readStore, mutateStore, makeId } from "@/lib/data/store";
 import { supplierCreateSchema } from "@/lib/validation/schemas";
 import { hasPermission } from "@/lib/security/rbac";
 import { buildSafeCsv } from "@/lib/security/csv";
+import { decryptSensitiveField, encryptSensitiveField } from "@/lib/security/encryption";
 
 export async function GET(request: Request) {
   const session = await getServerSessionContext();
@@ -63,6 +64,8 @@ export async function GET(request: Request) {
                 : "valid";
       return {
         ...supplier,
+        registrationNumber: decryptSensitiveField(supplier.registrationNumber),
+        taxReference: decryptSensitiveField(supplier.taxReference),
         documentCount: docs.length,
         documentsSummary,
       };
@@ -130,8 +133,8 @@ export async function POST(request: Request) {
       name: data.name,
       companyName: data.companyName,
       legalBusinessName: data.legalBusinessName || data.companyName,
-      registrationNumber: data.registrationNumber || null,
-      taxReference: data.taxReference || null,
+      registrationNumber: encryptSensitiveField(data.registrationNumber || null),
+      taxReference: encryptSensitiveField(data.taxReference || null),
       email: data.email,
       phone: data.phone,
       website: data.website || null,

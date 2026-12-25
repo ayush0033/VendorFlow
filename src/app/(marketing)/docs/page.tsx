@@ -57,6 +57,12 @@ const SECTIONS = [
     title: "Master Administration & Security",
     content: "The /master-admin panel is strictly gated server-side by matching the authenticated user's email against MASTER_ADMIN_EMAIL. It exposes aggregate product analytics, feature flags, user account management, and audit logs—never unrestricted access to tenant documents.",
   },
+  {
+    id: "security",
+    icon: Lock,
+    title: "Encryption, Hardening & Security Glitch Finders",
+    content: "VendorFlow protects data with HTTPS/HSTS in transit, AES-256-GCM authenticated encryption for sensitive supplier fields and onboarding drafts at rest (keyed by VENDORFLOW_ENCRYPTION_KEY), optional browser-side Web Crypto E2EE (PBKDF2-SHA256 + AES-256-GCM) for files, CSP/COOP/CORP headers, CSRF origin validation, RLS tenant isolation, hashed tokens, and signed URLs. Responsible disclosure note: VendorFlow is free and open source—we do not offer financial rewards, but we proudly list verified researchers' profiles in the Security Glitch Finders section of SECURITY.md on our GitHub repository.",
+  },
 ];
 
 export default function DocsPage() {

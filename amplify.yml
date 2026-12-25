@@ -1,0 +1,19 @@
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - npm ci
+    build:
+      commands:
+        # Forward server-side environment variables into Next.js SSR runtime bundle
+        - env | grep -E '^(NEXT_PUBLIC_|SUPABASE_SERVICE_ROLE_KEY|MASTER_ADMIN_EMAIL|VENDORFLOW_ENCRYPTION_KEY|VENDORFLOW_DEMO_MODE|RESEND_API_KEY|RESEND_FROM_EMAIL|CRON_SECRET)=' >> .env.production || true
+        - npm run build
+  artifacts:
+    baseDirectory: .next
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - .next/cache/**/*
+      - node_modules/**/*

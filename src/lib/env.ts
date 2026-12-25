@@ -6,6 +6,7 @@ export interface ServerEnvStatus {
   masterAdminConfigured: boolean;
   masterAdminEmail: string | null;
   cronSecretConfigured: boolean;
+  encryptionKeyConfigured: boolean;
   demoMode: boolean;
   appUrl: string;
 }
@@ -76,6 +77,11 @@ export function getServerEnvStatus(): ServerEnvStatus {
     masterAdminConfigured: Boolean(masterAdminEmail),
     masterAdminEmail,
     cronSecretConfigured: Boolean(process.env.CRON_SECRET),
+    encryptionKeyConfigured: Boolean(
+      process.env.VENDORFLOW_ENCRYPTION_KEY &&
+        process.env.VENDORFLOW_ENCRYPTION_KEY.trim().length >= 16 &&
+        !process.env.VENDORFLOW_ENCRYPTION_KEY.includes("replace-with")
+    ),
     demoMode: isDemoMode(),
     appUrl: getAppUrl(),
   };

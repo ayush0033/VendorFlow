@@ -3,6 +3,7 @@ import { getServerSessionContext } from "@/lib/auth/session";
 import { readStore, mutateStore, makeId } from "@/lib/data/store";
 import { supplierUpdateSchema } from "@/lib/validation/schemas";
 import { assertOrganizationAccess, hasPermission } from "@/lib/security/rbac";
+import { decryptSensitiveField, encryptSensitiveField } from "@/lib/security/encryption";
 
 export async function GET(
   _request: Request,
@@ -30,7 +31,16 @@ export async function GET(
     (l) => l.organizationId === session.activeOrganizationId && l.targetId === supplier.id
   );
 
-  return NextResponse.json({ supplier, documents, approvals, activity });
+  return NextResponse.json({
+    supplier: {
+      ...supplier,
+      registrationNumber: decryptSensitiveField(supplier.registrationNumber),
+      taxReference: decryptSensitiveField(supplier.taxReference),
+    },
+    documents,
+    approvals,
+    activity,
+  });
 }
 
 export async function PATCH(
@@ -82,6 +92,14 @@ export async function PATCH(
     const now = new Date().toISOString();
     Object.assign(s, {
       ...parsed.data,
+      registrationNumber:
+        parsed.data.registrationNumber === undefined
+          ? s.registrationNumber
+          : encryptSensitiveField(parsed.data.registrationNumber || null),
+      taxReference:
+        parsed.data.taxReference === undefined
+          ? s.taxReference
+          : encryptSensitiveField(parsed.data.taxReference || null),
       website: parsed.data.website === undefined ? s.website : parsed.data.website || null,
       isArchived: parsed.data.status === "archived" ? true : parsed.data.status ? false : s.isArchived,
       updatedAt: now,

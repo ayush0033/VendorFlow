@@ -9,6 +9,14 @@ import {
 import { generateSecureToken, hashToken, timingSafeTokenEqual } from "../src/lib/security/tokens";
 import { buildSafeCsv, sanitizeCsvCell } from "../src/lib/security/csv";
 import { checkRateLimit, resetRateLimitsForTest } from "../src/lib/security/rate-limit";
+import {
+  decryptRecord,
+  decryptSensitiveField,
+  encryptRecord,
+  encryptSensitiveField,
+  isEncryptedValue,
+} from "../src/lib/security/encryption";
+import { isTrustedRequestOrigin } from "../src/lib/security/csrf";
 import { computeDocumentStatus, sanitizeRedirectPath } from "../src/lib/utils";
 
 describe("Tenant Isolation & RBAC", () => {
@@ -89,6 +97,75 @@ describe("Supplier Invitation Token Security", () => {
     assert.equal(hashToken(a.raw), a.hash);
     assert.equal(timingSafeTokenEqual(hashToken(a.raw), a.hash), true);
     assert.equal(timingSafeTokenEqual(hashToken(b.raw), a.hash), false);
+  });
+});
+
+describe("AES-256-GCM Field Encryption", () => {
+  const testKey = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+  it("encrypts with unique random IVs and decrypts losslessly", () => {
+    const secret = "EIN-82-4410921";
+    const c1 = encryptSensitiveField(secret, testKey);
+    const c2 = encryptSensitiveField(secret, testKey);
+
+    assert.ok(c1 && isEncryptedValue(c1));
+    assert.ok(c2 && isEncryptedValue(c2));
+    assert.notEqual(c1, secret);
+    assert.notEqual(c1, c2);
+    assert.equal(decryptSensitiveField(c1, testKey), secret);
+    assert.equal(decryptSensitiveField(c2, testKey), secret);
+  });
+
+  it("detects ciphertext tampering via GCM auth tag verification", () => {
+    const enc = encryptSensitiveField("VAT-DE311092441", testKey)!;
+    const tampered = `${enc.slice(0, -2)}AA`;
+    assert.throws(() => decryptSensitiveField(tampered, testKey));
+  });
+
+  it("preserves legacy plaintext fields and encrypts/decrypts record payloads", () => {
+    assert.equal(decryptSensitiveField("LEGACY-PLAIN-123", testKey), "LEGACY-PLAIN-123");
+    const draft = { companyName: "Acme Corp", taxReference: "GST-29AABCK1234F1Z5" };
+    const encrypted = encryptRecord(draft, testKey)!;
+    assert.ok(isEncryptedValue(encrypted.taxReference));
+    assert.deepEqual(decryptRecord(encrypted, testKey), draft);
+  });
+});
+
+describe("CSRF Same-Origin Protection", () => {
+  it("allows safe methods and matching origins, rejects cross-origin writes", () => {
+    assert.equal(
+      isTrustedRequestOrigin({
+        method: "GET",
+        originHeader: "https://evil.example",
+        hostHeader: "vendorflow.example",
+      }),
+      true
+    );
+    assert.equal(
+      isTrustedRequestOrigin({
+        method: "POST",
+        originHeader: "https://vendorflow.example",
+        hostHeader: "vendorflow.example",
+      }),
+      true
+    );
+    assert.equal(
+      isTrustedRequestOrigin({
+        method: "POST",
+        originHeader: "https://evil.example",
+        hostHeader: "vendorflow.example",
+      }),
+      false
+    );
+    assert.equal(
+      isTrustedRequestOrigin({
+        method: "DELETE",
+        originHeader: "https://main.abc123.amplifyapp.com",
+        hostHeader: "vendorflow.internal",
+        allowedAppUrl: "https://main.abc123.amplifyapp.com",
+      }),
+      true
+    );
   });
 });
 

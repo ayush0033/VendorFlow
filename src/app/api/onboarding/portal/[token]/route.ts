@@ -3,6 +3,11 @@ import { readStore, mutateStore, makeId } from "@/lib/data/store";
 import { hashToken, timingSafeTokenEqual } from "@/lib/security/tokens";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { portalSubmissionSchema } from "@/lib/validation/schemas";
+import {
+  decryptRecord,
+  encryptRecord,
+  encryptSensitiveField,
+} from "@/lib/security/encryption";
 
 export async function GET(
   request: Request,
@@ -36,7 +41,7 @@ export async function GET(
       email: inv.email,
       requiredDocuments: inv.requiredDocuments,
       status: inv.status,
-      draftPayload: inv.draftPayload,
+      draftPayload: decryptRecord(inv.draftPayload),
       expiresAt: inv.expiresAt,
       organizationName: org?.name ?? "Organization",
     },
@@ -68,7 +73,7 @@ export async function POST(
       for (const [k, v] of Object.entries(body.draft as Record<string, unknown>)) {
         if (typeof v === "string") cleanDraft[k] = v.slice(0, 1200);
       }
-      inv.draftPayload = cleanDraft;
+      inv.draftPayload = encryptRecord(cleanDraft);
       if (inv.status === "pending") inv.status = "in_progress";
       inv.updatedAt = new Date().toISOString();
       return inv;
@@ -106,8 +111,8 @@ export async function POST(
         name: data.primaryContact,
         companyName: data.companyName,
         legalBusinessName: data.legalBusinessName,
-        registrationNumber: data.registrationNumber,
-        taxReference: data.taxReference || null,
+        registrationNumber: encryptSensitiveField(data.registrationNumber),
+        taxReference: encryptSensitiveField(data.taxReference || null),
         email: data.contactEmail,
         phone: data.contactPhone,
         website: data.website || null,
@@ -137,8 +142,8 @@ export async function POST(
         name: data.primaryContact,
         companyName: data.companyName,
         legalBusinessName: data.legalBusinessName,
-        registrationNumber: data.registrationNumber,
-        taxReference: data.taxReference || null,
+        registrationNumber: encryptSensitiveField(data.registrationNumber),
+        taxReference: encryptSensitiveField(data.taxReference || null),
         email: data.contactEmail,
         phone: data.contactPhone,
         website: data.website || null,

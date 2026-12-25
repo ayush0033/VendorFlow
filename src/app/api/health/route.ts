@@ -16,6 +16,7 @@ export async function GET() {
     googleAuthConfigured: status.googleAuthConfigured,
     masterAdminConfigured: status.masterAdminConfigured,
     cronSecretConfigured: status.cronSecretConfigured,
+    encryptionKeyConfigured: status.encryptionKeyConfigured,
     maintenanceMode: store.settings.maintenanceMode,
   });
 }
